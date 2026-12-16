@@ -1,53 +1,46 @@
-# Spring Boot Cache API
+# Cache API (Spring Boot)
 
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)
+Thread-safe in-memory LRU cache with per-entry TTL, exposed over REST.
+Backed by an access-order `LinkedHashMap`: reading a key marks it recently
+used, and when the cache is full the least-recently-used entry is evicted.
+Expired entries are removed lazily on access and counted in stats.
 
-A Spring Boot REST API project demonstrating caching — storing frequently accessed data in a cache to reduce repeated computation or database calls and improve response times.
+## Run
+Requires Java 21 and Maven.
 
-## 🛠️ Tech Stack
-- Java
-- Spring Boot
-- Maven
-- REST APIs
-
-## 📦 Project Archive
-The full source code is provided in `spring-boot-cache-api.zip` in this repository. Download and unzip it to explore or run the project.
-
-## 🚀 Getting Started
-
-### Prerequisites
-- JDK (use the version specified in `pom.xml`)
-- Maven, or use the Maven wrapper (`./mvnw`) if included in the archive
-
-### 1. Unzip the project
 ```bash
-unzip spring-boot-cache-api.zip
-cd spring-boot-cache-api
+mvn spring-boot:run
+# listens on http://localhost:8088
 ```
-If the extracted folder has a different name, `cd` into that folder (the one containing `pom.xml`).
 
-### 2. Run the tests
+Config in `application.properties`: `cache.max-entries` (default 100),
+`cache.default-ttl-seconds` (default 300).
+
+## Endpoints
+| Method | Path | Description |
+| --- | --- | --- |
+| GET | `/healthz` | Health check and stats |
+| PUT | `/api/cache/{key}` | Store a value, optional `ttlSeconds` |
+| GET | `/api/cache/{key}` | Fetch a value (404 if missing/expired) |
+| DELETE | `/api/cache/{key}` | Remove one key |
+| DELETE | `/api/cache` | Clear everything |
+| GET | `/api/cache` | Keys (LRU to MRU) plus stats |
+| GET | `/api/cache/stats` | Size, hits, misses, evictions, expirations |
+
+```bash
+curl -X PUT localhost:8088/api/cache/user:42 -H 'Content-Type: application/json' \
+  -d '{"value":"Keshav","ttlSeconds":60}'
+curl localhost:8088/api/cache/user:42
+curl localhost:8088/api/cache/stats
+```
+
+## Tests
 ```bash
 mvn test
 ```
-Or with the Maven wrapper: `./mvnw test`
 
-### 3. Run the application
-```bash
-mvn spring-boot:run
-```
-Or with the Maven wrapper: `./mvnw spring-boot:run`
-
-### 4. Port
-The application runs on port **8080** by default:
-
-```
-http://localhost:8080
-```
-To use a different port, set `server.port` in `src/main/resources/application.properties`, for example `server.port=8081`, then restart the application.
-
-## 👤 Author
-**Keshav Sharma** — Software Engineer
-- GitHub: https://github.com/Keshav2136
-- Portfolio: https://developer.fluxiondynamic.com
-- LinkedIn: https://www.linkedin.com/in/keshav2136
+## Notes / limits
+Values are strings and everything is in-memory on one instance: a restart
+empties the cache and instances do not share state. That is fine for a
+single-node service; use Redis when the cache must be shared or survive
+restarts. No authentication.
