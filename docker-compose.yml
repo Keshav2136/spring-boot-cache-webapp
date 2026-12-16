@@ -1,0 +1,23 @@
+# Local Postgres for the optional `postgres` Spring profile.
+# Usage: docker compose up -d postgres   (then run the app per README)
+# These are throwaway local-dev credentials, overridable via env; never
+# reuse them anywhere real.
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]  # stub only; not used by the app today (see README)
+    environment:
+      POSTGRES_DB: cache_app
+      POSTGRES_USER: ${POSTGRES_USER:-app}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-app}
+    ports:
+      - "15437:5432"
+    volumes:
+      - cache_app-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-app} -d cache_app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  cache_app-data:
