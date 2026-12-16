@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8">
+<title>Cache</title><style>
+body{font-family:system-ui,sans-serif;max-width:960px;margin:2rem auto;padding:0 1rem;color:#1a1a1a}
+h1{margin-bottom:.2rem}.sub{color:#555;margin-top:0}
+.cards{display:flex;gap:1rem;flex-wrap:wrap;margin:1rem 0}
+.card{border:1px solid #ddd;border-radius:8px;padding:.8rem 1.2rem;min-width:110px}
+.card b{font-size:1.5rem;display:block}
+section{border:1px solid #ddd;border-radius:8px;padding:1rem;margin:1rem 0}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:.4rem;border-bottom:1px solid #eee}
+input,select,textarea{padding:.4rem;margin:.2rem .4rem .2rem 0}
+button{padding:.45rem .9rem;cursor:pointer}
+.msg{background:#e6f4ea;padding:.6rem;border-radius:6px}.err{background:#fde8e8;padding:.6rem;border-radius:6px}
+.inline{display:inline}code{background:#f3f3f3;padding:.1rem .3rem;border-radius:4px}
+</style></head><body>
+<h1>Cache</h1><p class="sub">Thread-safe in-memory LRU cache with per-entry TTL. REST API remains available under <code>/api</code>.</p>
+<p class="msg" th:if="${message}" th:text="${message}"></p>
+<p class="err" th:if="${error}" th:text="${error}"></p>
+<div class="cards">
+ <div class="card"><b th:text="${stats.size()} + '/' + ${stats.maxEntries()}">0</b>Entries</div>
+ <div class="card"><b th:text="${stats.hits()}">0</b>Hits</div>
+ <div class="card"><b th:text="${stats.misses()}">0</b>Misses</div>
+ <div class="card"><b th:text="${stats.evictions()}">0</b>Evictions</div>
+ <div class="card"><b th:text="${stats.expirations()}">0</b>Expirations</div>
+</div>
+<section th:if="${entry}"><h2>Lookup result</h2>
+<p><code th:text="${entry.key()}"></code> = <b th:text="${entry.value()}"></b>
+(TTL remaining <span th:text="${entry.ttlSecondsRemaining()}"></span>s)</p></section>
+<section><h2>Store a value</h2>
+<form method="post" th:action="@{/cache}">
+ <input name="key" placeholder="Key" required>
+ <input name="value" placeholder="Value" required>
+ <input name="ttlSeconds" type="number" min="1" placeholder="TTL seconds (optional)">
+ <button type="submit">Put</button></form></section>
+<section><h2>Look up a key</h2>
+<form method="get" th:action="@{/}"><input name="lookupKey" placeholder="Key" required>
+<button type="submit">Get</button></form>
+<p>Lookups count as hits/misses and mark the key recently used (LRU).</p></section>
+<section><h2>Keys (least to most recently used)</h2>
+<table><tr><th>Key</th><th></th></tr>
+<tr th:each="k : ${keys}"><td><a th:href="@{/(lookupKey=${k})}" th:text="${k}"></a></td>
+<td><form class="inline" method="post" th:action="@{/cache/{key}/delete(key=${k})}"><button>Delete</button></form></td></tr>
+<tr th:if="${#lists.isEmpty(keys)}"><td colspan="2">Cache is empty.</td></tr></table>
+<form method="post" th:action="@{/cache/clear}"><button type="submit">Clear all</button></form></section>
+</body></html>
